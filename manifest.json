@@ -1,0 +1,25 @@
+{
+  "name": "Auto Rush: Mumbai 3D",
+  "short_name": "Auto Rush",
+  "description": "Drive a classic black-and-yellow Mumbai auto-rickshaw in 3D, dodge decorated trucks, collect Cutting Chai boost, and beat the highest meter fare.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1a120d",
+  "theme_color": "#f5b700",
+  "categories": ["games", "racing"],
+  "icons": [
+    {
+      "src": "./cover-630x500.jpg",
+      "sizes": "630x500",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "./cover-1280x720.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

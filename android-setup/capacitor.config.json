@@ -1,0 +1,13 @@
+{
+  "appId": "com.aashuvisvkarma.autorushmumbai",
+  "appName": "Auto Rush Mumbai",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#1a120d",
+    "allowMixedContent": false
+  }
+}

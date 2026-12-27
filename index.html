@@ -7,6 +7,7 @@
   <meta name="description" content="Drive a classic black-and-yellow Mumbai auto-rickshaw in 3D! Dodge decorated Indian trucks, Kaali-Peeli taxis & BEST buses, grab Cutting Chai boost, and rack up the highest meter fare." />
   <meta name="keywords" content="Mumbai game, auto rickshaw 3D game, Indian racing game, HTML5 game, endless runner, mobile web game" />
   <meta name="theme-color" content="#1a120d" />
+  <link rel="manifest" href="./manifest.json" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta property="og:title" content="Auto Rush: Mumbai 3D" />
@@ -680,6 +681,7 @@
         </div>
       </div>
       <div id="menuBest" class="best-line">Best Fare: ₹0 • Dodge Trucks, Collect Chai &amp; Cut Traffic!</div>
+      <div style="margin-top:8px;font-size:11px;opacity:0.75;"><a href="./privacy.html" style="color:#ffe082;text-decoration:underline;">Privacy Policy</a></div>
     </div>
   </div>
 
@@ -729,14 +731,18 @@
     'use strict';
 
     // =========================================================================
-    // 0. MONETIZATION AD BRIDGE (CrazyGames SDK v3 / Poki SDK / Fallback)
+    // 0. MULTI-PORTAL AD BRIDGE (CrazyGames / Poki / Yandex / GameMonetize)
     // =========================================================================
     const AdBridge = {
       revivedThisRun: false,
       sdkReady: false,
+      ysdk: null,
       provider() {
         if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) return 'crazygames';
         if (window.PokiSDK && typeof window.PokiSDK.rewardedBreak === 'function') return 'poki';
+        if (this.ysdk && this.ysdk.adv) return 'yandex';
+        if (window.sdk && typeof window.sdk.showBanner === 'function') return 'gamemonetize';
+        if (window.AdMobBridge && typeof window.AdMobBridge.showRewarded === 'function') return 'admob';
         return 'none';
       },
       async init() {
@@ -747,6 +753,10 @@
           } else if (window.PokiSDK && typeof window.PokiSDK.init === 'function') {
             await window.PokiSDK.init();
             this.sdkReady = true;
+          } else if (window.YaGames && typeof window.YaGames.init === 'function') {
+            this.ysdk = await window.YaGames.init();
+            if (this.ysdk?.features?.LoadingAPI?.ready) this.ysdk.features.LoadingAPI.ready();
+            this.sdkReady = true;
           }
         } catch (e) { /* safe offline/adblock fallback */ }
       },
@@ -754,12 +764,14 @@
         try {
           if (window.CrazyGames?.SDK?.game?.gameplayStart) window.CrazyGames.SDK.game.gameplayStart();
           if (window.PokiSDK?.gameplayStart) window.PokiSDK.gameplayStart();
+          if (this.ysdk?.features?.GameplayAPI?.start) this.ysdk.features.GameplayAPI.start();
         } catch (e) {}
       },
       gameplayStop() {
         try {
           if (window.CrazyGames?.SDK?.game?.gameplayStop) window.CrazyGames.SDK.game.gameplayStop();
           if (window.PokiSDK?.gameplayStop) window.PokiSDK.gameplayStop();
+          if (this.ysdk?.features?.GameplayAPI?.stop) this.ysdk.features.GameplayAPI.stop();
         } catch (e) {}
       },
       showMidgame(onDone) {
@@ -772,6 +784,16 @@
         } else if (p === 'poki') {
           sfx.enabled = false; sfx.setEngine(0, false);
           window.PokiSDK.commercialBreak().then(finish).catch(finish);
+        } else if (p === 'yandex') {
+          sfx.enabled = false; sfx.setEngine(0, false);
+          this.ysdk.adv.showFullscreenAdv({ callbacks: { onClose: finish, onError: finish } });
+        } else if (p === 'gamemonetize') {
+          sfx.enabled = false; sfx.setEngine(0, false);
+          try { window.sdk.showBanner(); } catch (e) {}
+          setTimeout(finish, 250);
+        } else if (p === 'admob') {
+          sfx.enabled = false; sfx.setEngine(0, false);
+          Promise.resolve(window.AdMobBridge.showInterstitial?.()).then(finish).catch(finish);
         } else {
           finish();
         }
@@ -792,6 +814,22 @@
             if (ok) onReward && onReward();
             else onSkip && onSkip();
           }).catch(() => { sfx.enabled = prevEnabled; onSkip && onSkip(); });
+        } else if (p === 'yandex') {
+          let rewarded = false;
+          sfx.enabled = false; sfx.setEngine(0, false);
+          this.ysdk.adv.showRewardedVideo({
+            callbacks: {
+              onRewarded: () => { rewarded = true; },
+              onClose: () => { sfx.enabled = prevEnabled; rewarded ? onReward?.() : onSkip?.(); },
+              onError: () => { sfx.enabled = prevEnabled; onSkip?.(); }
+            }
+          });
+        } else if (p === 'admob') {
+          sfx.enabled = false; sfx.setEngine(0, false);
+          Promise.resolve(window.AdMobBridge.showRewarded()).then((ok) => {
+            sfx.enabled = prevEnabled;
+            ok ? onReward?.() : onSkip?.();
+          }).catch(() => { sfx.enabled = prevEnabled; onSkip?.(); });
         } else {
           onSkip && onSkip();
         }
@@ -2732,7 +2770,7 @@
       AdBridge.gameplayStop();
       const reviveBtn = document.getElementById('btnReviveAd');
       if (reviveBtn) {
-        const canRevive = !AdBridge.revivedThisRun && AdBridge.provider() !== 'none';
+        const prov = AdBridge.provider(); const canRevive = !AdBridge.revivedThisRun && prov !== 'none' && prov !== 'gamemonetize';
         reviveBtn.style.display = canRevive ? 'inline-flex' : 'none';
       }
       setTimeout(() => {
